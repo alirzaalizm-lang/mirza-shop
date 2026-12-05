@@ -63,3 +63,8 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // AppCompat themes for the biometric (local_auth) dialog – spec §7.6.
+    implementation("androidx.appcompat:appcompat:1.7.0")
+}
