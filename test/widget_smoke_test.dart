@@ -85,7 +85,7 @@ void main() {
 
       if (label == 'desktop') {
         // Select a product → details pane.
-        await tester.tap(find.textContaining('محصول آزمایشی 0').first);
+        await tester.tap(find.textContaining('محصول آزمایشی').first);
         await _pumpFrames(tester, 5);
         // layout errors are reported by the test framework itself
         expect(find.byType(ProductDetailsView), findsOneWidget);
