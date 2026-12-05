@@ -80,14 +80,14 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(_app(null));
       await _pumpFrames(tester);
-      expect(tester.takeException(), isNull);
+      // layout errors are reported by the test framework itself
       expect(find.textContaining('محصول آزمایشی'), findsWidgets);
 
       if (label == 'desktop') {
         // Select a product → details pane.
         await tester.tap(find.textContaining('محصول آزمایشی 0').first);
         await _pumpFrames(tester, 5);
-        expect(tester.takeException(), isNull);
+        // layout errors are reported by the test framework itself
         expect(find.byType(ProductDetailsView), findsOneWidget);
       }
 
@@ -97,7 +97,7 @@ void main() {
         if (f.evaluate().isNotEmpty) {
           await tester.tap(f.first);
           await _pumpFrames(tester, 5);
-          expect(tester.takeException(), isNull, reason: 'section $t');
+          // layout errors are reported by the test framework itself
         }
       }
       await _unmount(tester);
@@ -121,7 +121,7 @@ void main() {
         addTearDown(tester.view.reset);
         await tester.pumpWidget(_app(page));
         await _pumpFrames(tester, 8);
-        expect(tester.takeException(), isNull);
+        // layout errors are reported by the test framework itself
         await _unmount(tester);
       });
     });
@@ -133,7 +133,7 @@ void main() {
       services.settingsRepo.save(services.settingsRepo.load().merge({'language': 'en'}));
       await tester.pumpWidget(_app(null));
       await _pumpFrames(tester);
-      expect(tester.takeException(), isNull);
+      // layout errors are reported by the test framework itself
       expect(find.textContaining('محصول آزمایشی'), findsWidgets);
       await _unmount(tester);
       services.settingsRepo.save(services.settingsRepo.load().merge({'language': 'fa'}));

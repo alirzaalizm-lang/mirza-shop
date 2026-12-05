@@ -80,11 +80,18 @@ class ProductListTile extends ConsumerWidget {
                   children: [
                     if (p.categoryName != null) _CategoryPill(name: DefaultCategories.displayName(p.categoryName!, fa), color: p.categoryColor),
                     if (s.showBarcode && p.barcode != null)
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.qr_code_2_rounded, size: 14, color: context.cs.onSurface.withValues(alpha: 0.55)),
-                        const SizedBox(width: 3),
-                        Text(p.barcode!, style: context.tt.bodySmall),
-                      ]),
+                      Text.rich(
+                        TextSpan(children: [
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Icon(Icons.qr_code_2_rounded, size: 14, color: context.cs.onSurface.withValues(alpha: 0.55)),
+                          ),
+                          TextSpan(text: ' ${p.barcode!}'),
+                        ]),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.tt.bodySmall,
+                      ),
                     if (p.isLowStock)
                       Text(context.tr('موجودی کم', 'Low stock'),
                           style: context.tt.bodySmall?.copyWith(color: mz.warning, fontWeight: FontWeight.w700)),
@@ -94,19 +101,26 @@ class ProductListTile extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Column(
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: big ? 170 : 130),
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
                 Fmt.price(p.price, withCurrency: false),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: (big ? context.tt.headlineSmall : context.tt.titleLarge)
                     ?.copyWith(fontWeight: FontWeight.w900, color: mz.neon),
               ),
               Text(Fmt.currencyLabel, style: context.tt.bodySmall),
               if (s.salesModuleEnabled)
                 Text('${context.tr('موجودی', 'Stock')}: ${Fmt.qty(p.stock)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: context.tt.bodySmall?.copyWith(color: p.isLowStock ? mz.warning : null)),
             ],
+          ),
           ),
         ],
       ),
@@ -164,7 +178,7 @@ class _CategoryPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(color: c.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
-      child: Text(name, style: context.tt.bodySmall?.copyWith(color: c.computeLuminance() > 0.8 ? null : c, fontWeight: FontWeight.w600)),
+      child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall?.copyWith(color: c.computeLuminance() > 0.8 ? null : c, fontWeight: FontWeight.w600)),
     );
   }
 }
