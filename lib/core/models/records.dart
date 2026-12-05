@@ -1,4 +1,4 @@
-/// Smaller persisted records: price history, backups, sales, purchases, logs.
+// Smaller persisted records: price history, backups, sales, purchases, logs.
 
 class PriceHistoryEntry {
   final int id;
