@@ -170,6 +170,19 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk dist/MirzaShop-1.0.1-android.apk
           cp build/app/outputs/bundle/release/app-release.aab dist/MirzaShop-1.0.1-android.aab
           ls -la dist
+      - name: Verify APK (signature, SDK levels, ABIs)
+        shell: bash
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=$(ls dist/*.apk)
+          sig=$("$BT/apksigner" verify --verbose --print-certs "$APK" 2>&1); code=$?
+          badge=$("$BT/aapt2" dump badging "$APK" 2>&1 | grep -E "^package:|sdkVersion|targetSdkVersion|native-code" | head -6)
+          sum=$(sha256sum "$APK" | cut -c1-16); size=$(stat -c %s "$APK")
+          msg="size=$size sha256=$sum"$'\n'"$badge"$'\n'"$(echo "$sig" | grep -E 'Verifies|Verified using|Signer #1 certificate (DN|SHA-256)|ERROR|WARNING' | head -12)"
+          echo "$msg"
+          msg="${msg//'%'/'%25'}"; msg="${msg//$'\n'/'%0A'}"
+          if [ $code -ne 0 ]; then echo "::error title=apk verify::$msg"; exit 1; fi
+          echo "::notice title=apk verify::$msg"
       - uses: actions/upload-artifact@v4
         with:
           name: android
