@@ -45,6 +45,8 @@ app.*.map.json
 # Signing keys – never commit
 secrets/
 *.p12
+# Encrypted release keystore (useless without the ANDROID_KEYSTORE_PASSWORD secret)
+!android/app/upload-keystore.p12
 *.jks
 *.keystore
 android/key.properties

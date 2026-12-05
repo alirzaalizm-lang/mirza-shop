@@ -109,10 +109,10 @@ jobs:
           KEYSTORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release) }}
         run: |
-          # The release key lives only in GitHub secrets – never in the repository.
-          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PW" ]; then
+          # The release password lives only in GitHub secrets; the keystore in the repo is encrypted with it.
+          if [ -z "$KEYSTORE_PW" ] || { [ ! -s android/app/upload-keystore.p12 ] && [ -z "$KEYSTORE_B64" ]; }; then
             if [ "$IS_RELEASE" = "true" ]; then
-              echo "::error title=android signing::Secrets ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD are missing – a release cannot be signed."
+              echo "::error title=android signing::Secret ANDROID_KEYSTORE_PASSWORD is missing – a release cannot be signed."
               exit 1
             fi
             echo "::warning title=android signing::Release key secrets not set – this test build is signed with the debug key."
@@ -120,7 +120,11 @@ jobs:
           fi
           # Forgive copy/paste noise: spaces, tabs, line breaks, quotes and backticks.
           KEYSTORE_PW=$(printf '%s' "$KEYSTORE_PW" | tr -d ' \t\r\n`"'"'")
-          echo "$KEYSTORE_B64" | tr -d ' \t\r\n`"'"'" | base64 -d > android/app/upload-keystore.p12
+          # The keystore file in the repo is encrypted with the password secret.
+          # ANDROID_KEYSTORE_BASE64 is optional and only used when the file is missing.
+          if [ ! -s android/app/upload-keystore.p12 ]; then
+            echo "$KEYSTORE_B64" | tr -d ' \t\r\n`"'"'" | base64 -d > android/app/upload-keystore.p12
+          fi
           {
             echo "storeFile=app/upload-keystore.p12"
             echo "keyAlias=mirzashop"
