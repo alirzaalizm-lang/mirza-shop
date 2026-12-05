@@ -74,6 +74,12 @@ jobs:
           summ=$(grep -E -o '[0-9]+:[0-9]+ \+[0-9]+( ~[0-9]+)?( -[0-9]+)?: .*' test.txt | tail -n 1)
           echo "::notice title=test summary::$summ"
           if [ $code -ne 0 ]; then
+            # Compact digest first: failing tests + widgets that caused errors.
+            dig=$(grep -E -A3 'overflowed by|The relevant error-causing widget was|The following .* was thrown|EXCEPTION CAUGHT' test.txt | grep -v -E '^\s*$' | grep -v -E '^(--|═+)$' | awk '!seen[$0]++' | head -c 30000)
+            fails=$(grep -E '\[E\]$' test.txt | sed -E 's/^[0-9:]+ \+[0-9]+( ~[0-9]+)? -[0-9]+: //' | awk '!seen[$0]++' | head -c 6000)
+            d="FAILED TESTS:"$'\n'"$fails"$'\n'"DETAILS:"$'\n'"$dig"
+            d="${d//'%'/'%25'}"; d="${d//$'\n'/'%0A'}"; d="${d//$'\r'/'%0D'}"
+            echo "::error title=test digest::$d"
             msg=$(grep -v -E '^\s*$' test.txt | grep -E -A12 'FAILED|Error|error:|Expected|Actual|Exception' | head -c 60000)
             [ -z "$msg" ] && msg=$(tail -c 60000 test.txt)
             msg="${msg//'%'/'%25'}"; msg="${msg//$'\n'/'%0A'}"; msg="${msg//$'\r'/'%0D'}"

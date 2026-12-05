@@ -27,13 +27,17 @@ class _RemoteDisplayScreenState extends ConsumerState<RemoteDisplayScreen> {
   void initState() {
     super.initState();
     _viewers = ref.read(remoteViewerOpenProvider.notifier);
-    Future.microtask(() => _viewers.state++);
+    Future.microtask(() {
+      if (_viewers.mounted) _viewers.state++;
+    });
   }
 
   @override
   void dispose() {
     final v = _viewers;
-    Future.microtask(() => v.state = (v.state - 1).clamp(0, 1 << 20));
+    Future.microtask(() {
+      if (v.mounted) v.state = (v.state - 1).clamp(0, 1 << 20);
+    });
     super.dispose();
   }
 
