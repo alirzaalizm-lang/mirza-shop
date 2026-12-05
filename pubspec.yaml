@@ -1,36 +1,87 @@
 name: mirza_shop
-description: "Mirza Shop"
+description: "Mirza Shop — professional offline store product, price & barcode management (Android + Windows)."
 publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.2.0 <4.0.0'
+  sdk: '>=3.7.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
-  flutter_riverpod: ^2.5.1
-  sqflite: ^2.3.2
-  sqflite_common_ffi: ^2.3.2+1
+  flutter_localizations:
+    sdk: flutter
+  # State management
+  flutter_riverpod: ^2.6.1
+  # Database (SQLite, bundled with FTS5 on Android & Windows)
+  sqlite3: ^2.7.5
+  sqlite3_flutter_libs: ^0.5.32
+  # Files & platform
   path: ^1.9.0
-  path_provider: ^2.1.2
-  mobile_scanner: ^4.0.1
-  image_picker: ^1.0.7
-  flutter_animate: ^4.5.0
-  intl: ^0.19.0
-  uuid: ^4.3.3
-  shared_preferences: ^2.2.2
-  permission_handler: ^11.3.0
-  web_socket_channel: ^2.4.4
-  archive: ^3.4.10
-  file_picker: ^6.1.1
-  local_auth: ^2.2.0
-  cupertino_icons: ^1.0.6
+  path_provider: ^2.1.5
+  image_picker: ^1.1.2
+  file_picker: ^8.1.2
+  share_plus: ^10.1.4
+  local_auth: ^2.3.0
+  # Barcode / QR
+  mobile_scanner: '>=6.0.2 <7.0.0'
+  qr_flutter: ^4.1.0
+  # Backup, security, images
+  archive: ^3.6.1
+  crypto: ^3.0.6
+  cryptography: ^2.7.0
+  image: ^4.3.0
+  intl: any
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^3.0.1
+  flutter_lints: ^5.0.0
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/branding/
+  fonts:
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Vazirmatn-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Vazirmatn-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Vazirmatn-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Vazirmatn-Black.ttf
+          weight: 900
+    - family: Sahel
+      fonts:
+        - asset: assets/fonts/Sahel-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Sahel.ttf
+          weight: 400
+        - asset: assets/fonts/Sahel-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Sahel-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Sahel-Black.ttf
+          weight: 900
+    - family: Samim
+      fonts:
+        - asset: assets/fonts/Samim.ttf
+          weight: 400
+        - asset: assets/fonts/Samim-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Samim-Bold.ttf
+          weight: 700
+    - family: Shabnam
+      fonts:
+        - asset: assets/fonts/Shabnam-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Shabnam.ttf
+          weight: 400
+        - asset: assets/fonts/Shabnam-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Shabnam-Bold.ttf
+          weight: 700

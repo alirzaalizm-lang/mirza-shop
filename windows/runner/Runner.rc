@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "com.mirzashop" "\0"
-            VALUE "FileDescription", "mirza_shop" "\0"
+            VALUE "CompanyName", "Ali Reza" "\0"
+            VALUE "FileDescription", "Mirza Shop" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "mirza_shop" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 com.mirzashop. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Ali Reza. All rights reserved." "\0"
             VALUE "OriginalFilename", "mirza_shop.exe" "\0"
-            VALUE "ProductName", "mirza_shop" "\0"
+            VALUE "ProductName", "Mirza Shop" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
