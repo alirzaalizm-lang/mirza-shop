@@ -147,6 +147,11 @@ class _AppShellState extends ConsumerState<AppShell> {
       }));
     }
 
+    // Fast Store Mode: straight to the scanner (spec §8.6, §25.10).
+    if (s.storeMode && cameraScanSupported && mounted) {
+      unawaited(openScanner(context));
+    }
+
     // Periodic health check & clean-up (spec §7.8, §13.4, §27.6).
     _healthTimer = Timer.periodic(const Duration(minutes: 30), (_) async {
       final svc = ref.read(servicesProvider);
@@ -351,6 +356,12 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (ok) ref.read(selectedProductProvider.notifier).state = null;
   }
 
+  bool _isTyping() {
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    if (ctx == null) return false;
+    return ctx.widget is EditableText || ctx.findAncestorWidgetOfExactType<EditableText>() != null;
+  }
+
   Widget _desktop(BuildContext context) {
     final s = ref.watch(settingsProvider);
     var section = ref.watch(currentSectionProvider);
@@ -373,19 +384,36 @@ class _AppShellState extends ConsumerState<AppShell> {
       ],
     ];
 
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.keyF, control: true): () {
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (node, event) {
+        if (event is! KeyDownEvent) return KeyEventResult.ignored;
+        final k = event.logicalKey;
+        final ctrl = HardwareKeyboard.instance.isControlPressed;
+        if (ctrl && k == LogicalKeyboardKey.keyF) {
           _setSection(AppSection.products);
           ref.read(searchFocusProvider).requestFocus();
-        },
-        const SingleActivator(LogicalKeyboardKey.f2): _editSelected,
-        const SingleActivator(LogicalKeyboardKey.f3): () => openScanner(context),
-        const SingleActivator(LogicalKeyboardKey.delete): _deleteSelected,
-        const SingleActivator(LogicalKeyboardKey.keyN, control: true): () => showQuickAddSheet(context),
+          return KeyEventResult.handled;
+        }
+        if (ctrl && k == LogicalKeyboardKey.keyN) {
+          showQuickAddSheet(context);
+          return KeyEventResult.handled;
+        }
+        if (k == LogicalKeyboardKey.f2) {
+          _editSelected();
+          return KeyEventResult.handled;
+        }
+        if (k == LogicalKeyboardKey.f3) {
+          openScanner(context);
+          return KeyEventResult.handled;
+        }
+        // Delete must keep working normally inside text fields.
+        if (k == LogicalKeyboardKey.delete && !_isTyping() && ref.read(selectedProductProvider) != null) {
+          _deleteSelected();
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
       },
-      child: Focus(
-        autofocus: true,
         child: Scaffold(
           body: AppBackground(
             child: Row(
@@ -436,7 +464,6 @@ class _AppShellState extends ConsumerState<AppShell> {
             ),
           ),
         ),
-      ),
     );
   }
 }

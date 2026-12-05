@@ -109,6 +109,8 @@ class MainMenuButton extends ConsumerWidget {
             await openPage(context, const CashierScreen());
           case 'store':
             ref.read(settingsProvider.notifier).update({'storeMode': !s.storeMode});
+            // Fast Store Mode opens the scanner directly (spec §8.6, §25.10).
+            if (!s.storeMode && cameraScanSupported) await openScanner(context);
           case 'view':
             final next = ProductViewMode.values[(s.viewMode.index + 1) % ProductViewMode.values.length];
             ref.read(settingsProvider.notifier).update({'viewMode': next.name});

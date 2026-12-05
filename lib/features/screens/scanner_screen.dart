@@ -93,8 +93,12 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with SingleTicker
     if (widget.mode == ScanMode.pick) _continuous = false;
     _torch = s.scannerTorchOnStart;
     if (cameraScanSupported) {
+      // «Quick camera» (spec §12.9): lower resolution + faster detection so
+      // the camera opens and reads codes immediately.
       _controller = MobileScannerController(
         detectionSpeed: DetectionSpeed.normal,
+        detectionTimeoutMs: s.scannerQuickOpen ? 120 : 250,
+        cameraResolution: s.scannerQuickOpen ? const Size(1280, 720) : null,
         torchEnabled: _torch,
         formats: const [BarcodeFormat.all],
       );

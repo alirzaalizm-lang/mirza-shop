@@ -184,7 +184,9 @@ class _StartupError extends StatelessWidget {
 
 /// Root application widget: theme, language & direction from settings.
 class MirzaApp extends ConsumerWidget {
-  const MirzaApp({super.key});
+  /// Optional start page (used by tests); defaults to guide → lock → shell.
+  final Widget? home;
+  const MirzaApp({super.key, this.home});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -205,7 +207,7 @@ class MirzaApp extends ConsumerWidget {
           child: child ?? const SizedBox.shrink(),
         );
       },
-      home: const _Gate(),
+      home: home ?? const _Gate(),
     );
   }
 }
