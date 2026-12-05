@@ -37,6 +37,8 @@ class Fmt {
     return (negative ? '-' : '') + sb.toString();
   }
 
+  static String toLatinDigits(String s) => TextNormalizer.latinDigits(s);
+
   static String number(num value) => digits(groupInt(value));
 
   static String price(num value, {bool withCurrency = true}) {

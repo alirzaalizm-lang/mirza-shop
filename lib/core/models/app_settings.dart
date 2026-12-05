@@ -161,6 +161,16 @@ class AppSettings {
   final String? linkLastToken;
   final String? linkLastName;
   final int linkServerPort;
+  final String? linkLastDeviceId;
+
+  /// Pairing code of this device when it hosts (kept stable for auto connect).
+  final String? linkHostCode;
+
+  /// Start accepting phones automatically when the app opens (computer).
+  final bool linkHostOnStart;
+
+  /// Random id identifying this installation on the local network.
+  final String? deviceId;
 
   // ---- App state ----
   final bool onboardingDone;
@@ -232,6 +242,10 @@ class AppSettings {
     this.linkLastToken,
     this.linkLastName,
     this.linkServerPort = 47800,
+    this.linkLastDeviceId,
+    this.linkHostCode,
+    this.linkHostOnStart = false,
+    this.deviceId,
     this.onboardingDone = false,
     this.lastVersion,
     this.recentSearches = const [],
@@ -310,6 +324,10 @@ class AppSettings {
       'linkLastToken': linkLastToken,
       'linkLastName': linkLastName,
       'linkServerPort': linkServerPort,
+      'linkLastDeviceId': linkLastDeviceId,
+      'linkHostCode': linkHostCode,
+      'linkHostOnStart': linkHostOnStart,
+      'deviceId': deviceId,
       'onboardingDone': onboardingDone,
       'lastVersion': lastVersion,
       'recentSearches': recentSearches,
@@ -472,6 +490,10 @@ class AppSettings {
       linkLastToken: v('linkLastToken') as String?,
       linkLastName: v('linkLastName') as String?,
       linkServerPort: pickInt('linkServerPort', d.linkServerPort),
+      linkLastDeviceId: v('linkLastDeviceId') as String?,
+      linkHostCode: v('linkHostCode') as String?,
+      linkHostOnStart: pick<bool>('linkHostOnStart', d.linkHostOnStart),
+      deviceId: v('deviceId') as String?,
       onboardingDone: pick<bool>('onboardingDone', d.onboardingDone),
       lastVersion: v('lastVersion') as String?,
       recentSearches: recentRaw is List ? recentRaw.whereType<String>().toList() : const [],
