@@ -133,8 +133,16 @@ jobs:
         run: |
           set +e
           flutter pub get
-          flutter build apk --release --obfuscate --split-debug-info=build/symbols > build.txt 2>&1 && flutter build appbundle --release --obfuscate --split-debug-info=build/symbols >> build.txt 2>&1
-          code=$?
+          # Maven Central sometimes answers 429 (Too Many Requests) – retry with a pause.
+          : > build.txt
+          for attempt in 1 2 3; do
+            flutter build apk --release --obfuscate --split-debug-info=build/symbols >> build.txt 2>&1 && flutter build appbundle --release --obfuscate --split-debug-info=build/symbols >> build.txt 2>&1
+            code=$?
+            [ $code -eq 0 ] && break
+            grep -qE '429|Too Many Requests|Could not resolve|Connection reset|timed out' build.txt || break
+            echo "Build attempt $attempt hit a network error – retrying in $((attempt*60))s"
+            sleep $((attempt*60))
+          done
           cat build.txt
           if [ $code -ne 0 ]; then
             msg=$(grep -E -B3 -A20 'FAILURE|error:|Error:|What went wrong' build.txt | head -c 60000)
