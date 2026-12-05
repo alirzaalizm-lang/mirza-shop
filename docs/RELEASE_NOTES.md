@@ -1,22 +1,23 @@
-# Mirza Shop 1.0.1 — میرزا شاپ
+# Mirza Shop 1.0.2 — میرزا شاپ
 
 Designed & Developed by Ali Reza — Copyright © 2026 Ali Reza
 
-## تغییرات ۱.۰.۱ / What's new in 1.0.1
-- نسخه اندروید با کلید امضای جدید و امن امضا شده است.
-  **اگر نسخه ۱.۰.۰ را روی گوشی نصب کرده‌اید:** اول از داخل برنامه نسخه پشتیبان بگیرید و فایل آن را خارج از برنامه نگه دارید، سپس نسخه قبلی را حذف کنید، ۱.۰.۱ را نصب کنید و پشتیبان را بازیابی کنید. (اندروید اجازه نمی‌دهد نسخه‌ای با امضای متفاوت روی نسخه قبلی نصب شود.)
-- Android build is now signed with a new, private release key. If you installed 1.0.0 on a phone: back up inside the app, uninstall 1.0.0, install 1.0.1, then restore the backup.
-- ویندوز: بدون تغییر در عملکرد؛ نصب روی نسخه قبلی بدون مشکل انجام می‌شود. / Windows: installs over 1.0.0 normally.
+## تغییرات ۱.۰.۲ / What's new in 1.0.2
+- **انتقال و همگام‌سازی کالاها بین گوشی و کامپیوتر:** با هر بار اتصال گوشی به کامپیوتر، کالاهای هر دو دستگاه (با دسته‌بندی و تصویر) به‌طور خودکار با هم یکی می‌شوند. دکمه «انتقال و همگام‌سازی کالاها» هم در صفحه اتصال (روی هر دو دستگاه) هست. آخرین ویرایش هر کالا حفظ می‌شود و هیچ چیزی حذف نمی‌شود.
+- **باز شدن بارکدخوان گوشی از کامپیوتر:** وقتی گوشی وصل است، با زدن «اسکن» روی کامپیوتر، بارکدخوان روی گوشی باز می‌شود و نتیجه هر اسکن روی کامپیوتر نمایش داده می‌شود.
+- Phone ↔ PC product sync (automatic on connect + button, both directions, with categories and images; newest edit wins, nothing is deleted).
+- Pressing «Scan» on the computer while a phone is connected opens the barcode scanner on the phone.
+- نسخه اندروید: اگر ۱.۰.۱ را نصب کرده‌اید، ۱.۰.۲ مستقیم روی آن نصب می‌شود (همان نوع فایل را دانلود کنید: arm64 یا همگانی). / Installs over 1.0.1 (download the same APK type you installed).
 
 ## دانلود / Downloads
 | فایل | توضیح |
 |---|---|
-| **MirzaShop-1.0.1-android-arm64.apk** | ⭐ پیشنهادی برای بیشتر گوشی‌ها (حجم کمتر) / recommended for most phones (smaller) |
-| **MirzaShop-1.0.1-android-armv7.apk** | برای گوشی‌های قدیمی ۳۲ بیتی / older 32-bit phones |
-| **MirzaShop-1.0.1-android.apk** | نسخه همگانی برای همه گوشی‌ها (حجم بیشتر) / universal, all phones (larger) |
-| **MirzaShop-1.0.1-windows-setup.exe** | نصب‌کننده ویندوز ۱۰ و ۱۱ (۶۴ بیتی) / Windows 10/11 x64 installer |
-| **MirzaShop-1.0.1-windows-portable.zip** | نسخه بدون نصب ویندوز؛ از حالت فشرده خارج کنید و `mirza_shop.exe` را اجرا کنید / portable build |
-| **MirzaShop-1.0.1-android.aab** | بسته Google Play / Play Store bundle |
+| **MirzaShop-1.0.2-android-arm64.apk** | ⭐ پیشنهادی برای بیشتر گوشی‌ها (حجم کمتر) / recommended for most phones (smaller) |
+| **MirzaShop-1.0.2-android-armv7.apk** | برای گوشی‌های قدیمی ۳۲ بیتی / older 32-bit phones |
+| **MirzaShop-1.0.2-android.apk** | نسخه همگانی برای همه گوشی‌ها (حجم بیشتر) / universal, all phones (larger) |
+| **MirzaShop-1.0.2-windows-setup.exe** | نصب‌کننده ویندوز ۱۰ و ۱۱ (۶۴ بیتی) / Windows 10/11 x64 installer |
+| **MirzaShop-1.0.2-windows-portable.zip** | نسخه بدون نصب ویندوز؛ از حالت فشرده خارج کنید و `mirza_shop.exe` را اجرا کنید / portable build |
+| **MirzaShop-1.0.2-android.aab** | بسته Google Play / Play Store bundle |
 
 ### نصب
 - **اندروید:** فایل APK را باز کنید و در صورت درخواست «نصب از منابع ناشناس» را مجاز کنید.

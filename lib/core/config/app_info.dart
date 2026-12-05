@@ -4,7 +4,7 @@ class AppInfo {
 
   static const String name = 'Mirza Shop';
   static const String nameFa = 'میرزا شاپ';
-  static const String version = '1.0.1';
+  static const String version = '1.0.2';
   static const int build = 1;
   static const String developer = 'Ali Reza';
   static const String credit = 'Designed & Developed by Ali Reza';
