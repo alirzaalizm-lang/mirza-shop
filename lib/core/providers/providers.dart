@@ -139,7 +139,15 @@ final backupsProvider = Provider<List<BackupRecord>>((ref) {
 
 // --------------------------------------------------------------------- link --
 
-final linkProvider = ChangeNotifierProvider<LinkService>((ref) => ref.read(servicesProvider).link);
+/// The link service lives as long as the app (owned by [AppServices]); the
+/// provider only forwards its change notifications and never disposes it.
+final linkProvider = Provider<LinkService>((ref) {
+  final link = ref.read(servicesProvider).link;
+  void changed() => ref.notifyListeners();
+  link.addListener(changed);
+  ref.onDispose(() => link.removeListener(changed));
+  return link;
+});
 
 // --------------------------------------------------------------------- carts --
 
