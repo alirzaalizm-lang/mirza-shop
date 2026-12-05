@@ -11,7 +11,9 @@ Designed & Developed by Ali Reza — Copyright © 2026 Ali Reza
 ## دانلود / Downloads
 | فایل | توضیح |
 |---|---|
-| **MirzaShop-1.0.1-android.apk** | نصب مستقیم روی اندروید ۶ به بالا / Android 6.0+ direct install |
+| **MirzaShop-1.0.1-android-arm64.apk** | ⭐ پیشنهادی برای بیشتر گوشی‌ها (حجم کمتر) / recommended for most phones (smaller) |
+| **MirzaShop-1.0.1-android-armv7.apk** | برای گوشی‌های قدیمی ۳۲ بیتی / older 32-bit phones |
+| **MirzaShop-1.0.1-android.apk** | نسخه همگانی برای همه گوشی‌ها (حجم بیشتر) / universal, all phones (larger) |
 | **MirzaShop-1.0.1-windows-setup.exe** | نصب‌کننده ویندوز ۱۰ و ۱۱ (۶۴ بیتی) / Windows 10/11 x64 installer |
 | **MirzaShop-1.0.1-windows-portable.zip** | نسخه بدون نصب ویندوز؛ از حالت فشرده خارج کنید و `mirza_shop.exe` را اجرا کنید / portable build |
 | **MirzaShop-1.0.1-android.aab** | بسته Google Play / Play Store bundle |
