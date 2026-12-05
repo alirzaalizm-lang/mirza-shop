@@ -118,7 +118,9 @@ jobs:
             echo "::warning title=android signing::Release key secrets not set – this test build is signed with the debug key."
             exit 0
           fi
-          echo "$KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > android/app/upload-keystore.p12
+          # Forgive copy/paste noise: spaces, tabs, line breaks, quotes and backticks.
+          KEYSTORE_PW=$(printf '%s' "$KEYSTORE_PW" | tr -d ' \t\r\n`"'"'")
+          echo "$KEYSTORE_B64" | tr -d ' \t\r\n`"'"'" | base64 -d > android/app/upload-keystore.p12
           {
             echo "storeFile=app/upload-keystore.p12"
             echo "keyAlias=mirzashop"
