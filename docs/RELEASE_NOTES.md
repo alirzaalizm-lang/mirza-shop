@@ -1,14 +1,20 @@
-# Mirza Shop 1.0.0 — میرزا شاپ
+# Mirza Shop 1.0.1 — میرزا شاپ
 
 Designed & Developed by Ali Reza — Copyright © 2026 Ali Reza
+
+## تغییرات ۱.۰.۱ / What's new in 1.0.1
+- نسخه اندروید با کلید امضای جدید و امن امضا شده است.
+  **اگر نسخه ۱.۰.۰ را روی گوشی نصب کرده‌اید:** اول از داخل برنامه نسخه پشتیبان بگیرید و فایل آن را خارج از برنامه نگه دارید، سپس نسخه قبلی را حذف کنید، ۱.۰.۱ را نصب کنید و پشتیبان را بازیابی کنید. (اندروید اجازه نمی‌دهد نسخه‌ای با امضای متفاوت روی نسخه قبلی نصب شود.)
+- Android build is now signed with a new, private release key. If you installed 1.0.0 on a phone: back up inside the app, uninstall 1.0.0, install 1.0.1, then restore the backup.
+- ویندوز: بدون تغییر در عملکرد؛ نصب روی نسخه قبلی بدون مشکل انجام می‌شود. / Windows: installs over 1.0.0 normally.
 
 ## دانلود / Downloads
 | فایل | توضیح |
 |---|---|
-| **MirzaShop-1.0.0-android.apk** | نصب مستقیم روی اندروید ۶ به بالا / Android 6.0+ direct install |
-| **MirzaShop-1.0.0-windows-setup.exe** | نصب‌کننده ویندوز ۱۰ و ۱۱ (۶۴ بیتی) / Windows 10/11 x64 installer |
-| **MirzaShop-1.0.0-windows-portable.zip** | نسخه بدون نصب ویندوز؛ از حالت فشرده خارج کنید و `mirza_shop.exe` را اجرا کنید / portable build |
-| **MirzaShop-1.0.0-android.aab** | بسته Google Play / Play Store bundle |
+| **MirzaShop-1.0.1-android.apk** | نصب مستقیم روی اندروید ۶ به بالا / Android 6.0+ direct install |
+| **MirzaShop-1.0.1-windows-setup.exe** | نصب‌کننده ویندوز ۱۰ و ۱۱ (۶۴ بیتی) / Windows 10/11 x64 installer |
+| **MirzaShop-1.0.1-windows-portable.zip** | نسخه بدون نصب ویندوز؛ از حالت فشرده خارج کنید و `mirza_shop.exe` را اجرا کنید / portable build |
+| **MirzaShop-1.0.1-android.aab** | بسته Google Play / Play Store bundle |
 
 ### نصب
 - **اندروید:** فایل APK را باز کنید و در صورت درخواست «نصب از منابع ناشناس» را مجاز کنید.

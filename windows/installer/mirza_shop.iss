@@ -1,6 +1,6 @@
 ; Mirza Shop – Windows installer (Inno Setup 6)
 #define AppName "Mirza Shop"
-#define AppVersion "1.0.0"
+#define AppVersion "1.0.1"
 #define AppPublisher "Ali Reza"
 #define AppExe "mirza_shop.exe"
 #define BuildDir "..\..\build\windows\x64\runner\Release"

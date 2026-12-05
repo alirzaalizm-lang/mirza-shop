@@ -18,7 +18,7 @@ on:
       tag:
         description: 'Release tag'
         type: string
-        default: 'v1.0.0'
+        default: 'v1.0.1'
 
 permissions:
   contents: write
@@ -103,13 +103,31 @@ jobs:
           channel: stable
           cache: true
       - name: Signing config
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release) }}
         run: |
-          cat > android/key.properties <<'EOF'
-          storeFile=app/mirzashop-release.p12
-          keyAlias=mirzashop
-          storePassword=MirzaShop2026
-          keyPassword=MirzaShop2026
-          EOF
+          # The release key lives only in GitHub secrets – never in the repository.
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PW" ]; then
+            if [ "$IS_RELEASE" = "true" ]; then
+              echo "::error title=android signing::Secrets ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD are missing – a release cannot be signed."
+              exit 1
+            fi
+            echo "::warning title=android signing::Release key secrets not set – this test build is signed with the debug key."
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > android/app/upload-keystore.p12
+          {
+            echo "storeFile=app/upload-keystore.p12"
+            echo "keyAlias=mirzashop"
+            echo "storePassword=$KEYSTORE_PW"
+            echo "keyPassword=$KEYSTORE_PW"
+          } > android/key.properties
+          keytool -list -keystore android/app/upload-keystore.p12 -storetype PKCS12 -storepass "$KEYSTORE_PW" -alias mirzashop > /dev/null \
+            || { echo "::error title=android signing::The keystore secret or its password is wrong."; exit 1; }
+          echo "Release key loaded (alias mirzashop)."
       - name: Build
         shell: bash
         run: |
@@ -126,8 +144,8 @@ jobs:
             exit 1
           fi
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk dist/MirzaShop-1.0.0-android.apk
-          cp build/app/outputs/bundle/release/app-release.aab dist/MirzaShop-1.0.0-android.aab
+          cp build/app/outputs/flutter-apk/app-release.apk dist/MirzaShop-1.0.1-android.apk
+          cp build/app/outputs/bundle/release/app-release.aab dist/MirzaShop-1.0.1-android.aab
           ls -la dist
       - uses: actions/upload-artifact@v4
         with:
@@ -164,7 +182,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath dist/MirzaShop-1.0.0-windows-portable.zip
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath dist/MirzaShop-1.0.1-windows-portable.zip
       - name: Installer (Inno Setup)
         shell: pwsh
         run: |
