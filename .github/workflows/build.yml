@@ -125,8 +125,17 @@ jobs:
             echo "storePassword=$KEYSTORE_PW"
             echo "keyPassword=$KEYSTORE_PW"
           } > android/key.properties
-          keytool -list -keystore android/app/upload-keystore.p12 -storetype PKCS12 -storepass "$KEYSTORE_PW" -alias mirzashop > /dev/null \
-            || { echo "::error title=android signing::The keystore secret or its password is wrong."; exit 1; }
+          # Safe diagnostics: only sizes and short fingerprints, never the secret values.
+          KS_SIZE=$(stat -c %s android/app/upload-keystore.p12)
+          KS_FP=$(sha256sum android/app/upload-keystore.p12 | cut -c1-12)
+          PW_LEN=$(printf '%s' "$KEYSTORE_PW" | wc -c)
+          PW_FP=$(printf '%s' "$KEYSTORE_PW" | sha256sum | cut -c1-12)
+          echo "keystore: $KS_SIZE bytes, fp $KS_FP | password: $PW_LEN chars, fp $PW_FP"
+          if ! out=$(keytool -list -keystore android/app/upload-keystore.p12 -storetype PKCS12 -storepass "$KEYSTORE_PW" -alias mirzashop 2>&1); then
+            out=$(printf '%s' "$out" | grep -v -F "$KEYSTORE_PW" | head -5 | tr '\n' ' ')
+            echo "::error title=android signing::The keystore secret or its password is wrong. keystore=$KS_SIZE bytes fp=$KS_FP; password=$PW_LEN chars fp=$PW_FP; keytool: $out"
+            exit 1
+          fi
           echo "Release key loaded (alias mirzashop)."
       - name: Build
         shell: bash
