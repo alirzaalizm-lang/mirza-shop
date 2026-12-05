@@ -221,6 +221,22 @@ class _AppShellState extends ConsumerState<AppShell> {
       if (ref.read(remoteViewerOpenProvider) == 0) {
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RemoteDisplayScreen()));
       }
+    } else if (e is LinkOpenScannerEvent) {
+      // The computer pressed «Scanner» – open the phone's barcode reader.
+      if (cameraScanSupported && ScannerScreen.remoteOpen == 0) {
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ScannerScreen(mode: ScanMode.remote)));
+      }
+    } else if (e is LinkSyncEvent) {
+      ref.read(dataVersionProvider.notifier).bump();
+      final r = e.received, sent = e.sent;
+      final msg = context.tr(
+        'همگام‌سازی کالاها انجام شد • دریافت: ${Fmt.number(r.added)} جدید، ${Fmt.number(r.updated)} به‌روز • ارسال: ${Fmt.number(sent.added)} جدید، ${Fmt.number(sent.updated)} به‌روز',
+        'Products synced • received: ${r.added} new, ${r.updated} updated • sent: ${sent.added} new, ${sent.updated} updated',
+      );
+      showToast(context, msg, kind: ToastKind.success);
+    } else if (e is LinkSyncFailedEvent) {
+      showToast(context, context.tr('همگام‌سازی کالاها انجام نشد. دوباره تلاش کنید.', 'Product sync failed. Please try again.'),
+          kind: ToastKind.warning);
     } else if (e is LinkLostEvent) {
       _showConnectionLost();
     } else if (e is LinkPeersChangedEvent) {

@@ -10,7 +10,9 @@ import 'package:mirza_shop/core/repositories/backup_repository.dart';
 import 'package:mirza_shop/core/repositories/product_repository.dart';
 import 'package:mirza_shop/core/services/backup_service.dart';
 import 'package:mirza_shop/core/services/link_service.dart';
+import 'package:mirza_shop/core/repositories/category_repository.dart';
 import 'package:mirza_shop/core/services/maintenance_service.dart';
+import 'package:mirza_shop/core/services/sync_service.dart';
 import 'package:path/path.dart' as p;
 
 Product _p(String name, int price, {String? barcode, double stock = 0}) {
@@ -170,6 +172,93 @@ void main() {
       } finally {
         await client.disconnect();
         await host.stopHost();
+      }
+    });
+  });
+
+  group('sync', () {
+    test('phone ↔ PC two-way product sync over loopback (merge, newest wins, images, idempotent)', () async {
+      final tmp = await Directory.systemTemp.createTemp('mirza_sync_');
+      final pcPaths = AppPaths(p.join(tmp.path, 'pc'));
+      final phPaths = AppPaths(p.join(tmp.path, 'phone'));
+      await pcPaths.ensure();
+      await phPaths.ensure();
+      final pcDb = AppDatabase.open(pcPaths.databaseFile);
+      final phDb = AppDatabase.open(phPaths.databaseFile);
+      final pcRepo = ProductRepository(pcDb), phRepo = ProductRepository(phDb);
+      final pcCats = CategoryRepository(pcDb), phCats = CategoryRepository(phDb);
+
+      // PC: an old copy of «شیر» + bread with an image.
+      final milkPc = pcRepo.insert(_p('شیر', 20000, barcode: '111'));
+      final old = DateTime.now().subtract(const Duration(days: 2)).millisecondsSinceEpoch;
+      pcRepo.setTimestamps(milkPc.id!, createdAt: old, updatedAt: old);
+      await File(p.join(pcPaths.images, 'pc_bread.jpg')).writeAsBytes([1, 2, 3, 4]);
+      pcRepo.insert(_p('نان', 5000).copyWith(imagePath: 'images/pc_bread.jpg'));
+
+      // Phone: a newer price for «شیر» + yoghurt in a custom category with an image.
+      phRepo.insert(_p('شیر', 25000, barcode: '111'));
+      final cat = phCats.create('دسته تست', icon: 3, color: 0xFF112233);
+      await File(p.join(phPaths.images, 'p_yog.jpg')).writeAsBytes([9, 8, 7]);
+      phRepo.insert(_p('ماست', 30000, barcode: '222').copyWith(categoryId: cat.id, imagePath: 'images/p_yog.jpg'));
+
+      final host = LinkService(deviceId: 'pc1', deviceName: 'PC')
+        ..sync = SyncService(products: () => pcRepo, categories: () => pcCats, paths: pcPaths);
+      final phone = LinkService(deviceId: 'ph1', deviceName: 'Phone')
+        ..autoSync = false
+        ..sync = SyncService(products: () => phRepo, categories: () => phCats, paths: phPaths);
+      await host.startHost(port: 47891, code: '112233');
+      try {
+        expect(await phone.connect(const LinkPairing(host: '127.0.0.1', port: 47891, code: '112233', name: 'PC', deviceId: 'pc1')), isTrue);
+
+        // Computer → phone «open scanner» command.
+        final open = phone.events.firstWhere((e) => e is LinkOpenScannerEvent);
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(host.openScannerOnPhones(), 1);
+        await open.timeout(const Duration(seconds: 5));
+
+        final hostDone = host.events.firstWhere((e) => e is LinkSyncEvent);
+        final sum = await phone.syncNow();
+        expect(sum, isNotNull);
+        await hostDone.timeout(const Duration(seconds: 5));
+
+        // Computer received the yoghurt (+ category + image) and the newer milk price.
+        expect(sum!.toComputer.added, 1);
+        expect(sum.toComputer.updated, 1);
+        expect(pcRepo.count(), 3);
+        expect(pcRepo.findByBarcode('111')!.price, 25000);
+        final yogPc = pcRepo.findByBarcode('222')!;
+        expect(yogPc.categoryName, 'دسته تست');
+        expect(File(p.join(pcPaths.images, 'p_yog.jpg')).readAsBytesSync(), [9, 8, 7]);
+
+        // Phone received the bread and its image; its milk stays at the newer price.
+        expect(sum.toPhone.added, 1);
+        expect(phRepo.count(), 3);
+        expect(phRepo.findByBarcode('111')!.price, 25000);
+        expect(File(p.join(phPaths.images, 'pc_bread.jpg')).readAsBytesSync(), [1, 2, 3, 4]);
+
+        // A second sync changes nothing.
+        final again = await phone.syncNow();
+        expect(again!.toComputer.changed, 0);
+        expect(again.toPhone.changed, 0);
+        expect(pcRepo.count(), 3);
+        expect(phRepo.count(), 3);
+
+        // Wrong code cannot use the sync endpoints.
+        final c = HttpClient();
+        final req = await c.getUrl(Uri.parse('http://127.0.0.1:47891/sync/pull'));
+        req.headers.set('x-mirza-code', '000000');
+        final res = await req.close();
+        expect(res.statusCode, HttpStatus.forbidden);
+        await res.drain<void>();
+        c.close(force: true);
+      } finally {
+        await phone.disconnect();
+        await host.stopHost();
+        pcDb.close();
+        phDb.close();
+        try {
+          await tmp.delete(recursive: true);
+        } catch (_) {}
       }
     });
   });

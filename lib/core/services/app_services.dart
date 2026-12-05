@@ -22,6 +22,7 @@ import 'link_service.dart';
 import 'logging_service.dart';
 import 'maintenance_service.dart';
 import 'security_service.dart';
+import 'sync_service.dart';
 
 /// Everything the app needs, created once at start-up (dependency container
 /// of the data layer – spec §5.2).
@@ -42,6 +43,8 @@ class AppServices {
   late final BackupService backups = BackupService(paths, () => _db);
   late final ImageService images = ImageService(paths);
   final SecurityService security = SecurityService();
+  late final SyncService sync =
+      SyncService(products: () => products, categories: () => categories, paths: paths);
 
   /// Set when the database file was damaged at start-up and a fresh one was
   /// created (Emergency Recovery – spec §27.8).
@@ -117,6 +120,7 @@ class AppServices {
         : (Platform.isAndroid ? 'Mirza Shop Android' : Platform.localHostname);
     final link = LinkService(deviceId: settings.deviceId!, deviceName: name);
     final services = AppServices._(paths, db, link);
+    link.sync = services.sync;
     services.corruptedFile = corrupted;
     services.applyLanguage(settings);
     services.lastHealth = MaintenanceService.check(db);

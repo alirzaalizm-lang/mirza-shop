@@ -459,6 +459,15 @@ class ProductRepository {
     return getById(id, includeDeleted: true)!;
   }
 
+  /// Keeps the original edit time of a product received from another device
+  /// (phone ↔ PC sync) so the newest edit keeps winning on both sides.
+  void setTimestamps(int id, {required int createdAt, required int updatedAt}) {
+    db.execute('UPDATE products SET created_at = MIN(created_at, ?), updated_at = ? WHERE id = ?', [createdAt, updatedAt, id]);
+  }
+
+  /// Live products for phone ↔ PC sync.
+  List<Product> allLive() => db.select('$_select WHERE p.deleted_at IS NULL ORDER BY p.id').map(Product.fromRow).toList();
+
   void incrementViews(int id) => db.execute('UPDATE products SET view_count = view_count + 1 WHERE id = ?', [id]);
 
   /// Moves a product into the Recycle Bin (spec §27.4).

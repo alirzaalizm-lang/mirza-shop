@@ -60,6 +60,10 @@ class ScannerScreen extends ConsumerStatefulWidget {
   final bool? continuous;
   const ScannerScreen({super.key, this.mode = ScanMode.lookup, this.continuous});
 
+  /// How many «scan & send to computer» scanners are open (so the computer's
+  /// «open scanner» command never stacks a second one).
+  static int remoteOpen = 0;
+
   @override
   ConsumerState<ScannerScreen> createState() => _ScannerScreenState();
 }
@@ -105,6 +109,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with SingleTicker
     }
     _line.repeat(reverse: true);
     if (widget.mode == ScanMode.remote) {
+      ScannerScreen.remoteOpen++;
       _linkSub = ref.read(linkProvider).events.listen((e) {
         if (e is LinkResultEvent && mounted) {
           setState(() {
@@ -119,6 +124,7 @@ class _ScannerScreenState extends ConsumerState<ScannerScreen> with SingleTicker
 
   @override
   void dispose() {
+    if (widget.mode == ScanMode.remote) ScannerScreen.remoteOpen--;
     _linkSub?.cancel();
     _line.dispose();
     _controller?.dispose();

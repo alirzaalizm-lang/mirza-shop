@@ -303,6 +303,18 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
               ),
           ],
           const SizedBox(height: 8),
+          if (link.peers.isNotEmpty)
+            _SyncButton(
+            busy: false,
+            lastSyncAt: link.lastSyncAt,
+            label: context.tr('انتقال و همگام‌سازی کالاها با گوشی', 'Transfer & sync products with the phone'),
+            onPressed: () {
+              link.requestSyncFromPhones();
+              showToast(context, context.tr('درخواست همگام‌سازی به گوشی ارسال شد…', 'Sync request sent to the phone…'),
+                  kind: ToastKind.info);
+            },
+          ),
+          if (link.peers.isNotEmpty) const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => link.stopHost(),
             icon: const Icon(Icons.stop_circle_outlined),
@@ -337,6 +349,13 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
               icon: const Icon(Icons.qr_code_scanner_rounded, size: 28),
               label: Text(context.tr('اسکن و ارسال به کامپیوتر', 'Scan & send to computer'), style: const TextStyle(fontSize: 17)),
             ),
+          ),
+          const SizedBox(height: 8),
+          _SyncButton(
+            busy: link.syncing,
+            lastSyncAt: link.lastSyncAt,
+            label: context.tr('انتقال و همگام‌سازی کالاها با کامپیوتر', 'Transfer & sync products with the computer'),
+            onPressed: () => link.syncNow(),
           ),
           const SizedBox(height: 8),
         ],
@@ -459,5 +478,37 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
             : ListView(padding: const EdgeInsets.all(16), children: [FadeSlideIn(child: Column(children: children))]),
       ),
     );
+  }
+}
+
+
+/// «Transfer & sync products» (phone ↔ computer, both directions).
+class _SyncButton extends StatelessWidget {
+  final bool busy;
+  final DateTime? lastSyncAt;
+  final String label;
+  final VoidCallback onPressed;
+  const _SyncButton({required this.busy, required this.lastSyncAt, required this.label, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      FilledButton.tonalIcon(
+        onPressed: busy ? null : onPressed,
+        icon: busy
+            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+            : const Icon(Icons.sync_rounded),
+        label: Text(busy ? context.tr('در حال همگام‌سازی…', 'Syncing…') : label, maxLines: 2, textAlign: TextAlign.center),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        lastSyncAt == null
+            ? context.tr('کالاهای هر دو دستگاه با هم یکی می‌شوند؛ چیزی حذف نمی‌شود.',
+                'Products of both devices are merged; nothing is deleted.')
+            : '${context.tr('آخرین همگام‌سازی', 'Last sync')}: ${Fmt.digits(TimeOfDay.fromDateTime(lastSyncAt!).format(context))}',
+        textAlign: TextAlign.center,
+        style: context.tt.bodySmall,
+      ),
+    ]);
   }
 }

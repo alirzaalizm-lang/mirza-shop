@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import '../config/app_info.dart';
 import 'logging_service.dart';
+import 'sync_service.dart';
 
 /// Connection status shown in the Connection Manager (Pro §7).
 enum LinkStatus { disconnected, connecting, connected }
@@ -99,6 +100,26 @@ class LinkPeersChangedEvent extends LinkEvent {
   const LinkPeersChangedEvent();
 }
 
+/// Phone side: the computer asked to open the barcode scanner.
+class LinkOpenScannerEvent extends LinkEvent {
+  const LinkOpenScannerEvent();
+}
+
+/// Products were synchronised; [received] is what *this* device received and
+/// [sent] what the other device received.
+class LinkSyncEvent extends LinkEvent {
+  final SyncResult received;
+  final SyncResult sent;
+  final String peerName;
+  const LinkSyncEvent({required this.received, required this.sent, required this.peerName});
+}
+
+/// A synchronisation failed.
+class LinkSyncFailedEvent extends LinkEvent {
+  final String error;
+  const LinkSyncFailedEvent(this.error);
+}
+
 /// A host found with LAN discovery.
 class DiscoveredHost {
   final String host;
@@ -120,6 +141,17 @@ class LinkService extends ChangeNotifier {
 
   /// Host side lookup: barcode -> product json (or null when not found).
   Future<Map<String, Object?>?> Function(String code)? lookup;
+
+  /// Product synchronisation (both sides). Set by AppServices.
+  SyncService? sync;
+
+  /// Sync automatically every time the phone connects.
+  bool autoSync = true;
+
+  bool _syncing = false;
+  bool get syncing => _syncing;
+  DateTime? _lastSyncAt;
+  DateTime? get lastSyncAt => _lastSyncAt;
 
   final _events = StreamController<LinkEvent>.broadcast();
   Stream<LinkEvent> get events => _events.stream;
@@ -213,6 +245,10 @@ class LinkService extends ChangeNotifier {
         ..close();
       return;
     }
+    if (req.uri.path.startsWith('/sync/')) {
+      await _onSyncHttp(req);
+      return;
+    }
     if (req.uri.path != '/link' || !WebSocketTransformer.isUpgradeRequest(req)) {
       req.response
         ..statusCode = HttpStatus.notFound
@@ -278,6 +314,114 @@ class LinkService extends ChangeNotifier {
         notifyListeners();
       }
     }, onError: (Object _) {});
+  }
+
+  // ------------------------------------------------------ sync (host side) --
+  static const int _maxBody = 256 * 1024 * 1024;
+
+  Future<List<int>> _readBody(HttpRequest req) async {
+    final b = BytesBuilder(copy: false);
+    await for (final chunk in req) {
+      b.add(chunk);
+      if (b.length > _maxBody) throw const HttpException('too large');
+    }
+    return b.takeBytes();
+  }
+
+  void _json(HttpRequest req, Object body, {int status = 200}) {
+    req.response
+      ..statusCode = status
+      ..headers.contentType = ContentType.json
+      ..add(utf8.encode(jsonEncode(body)))
+      ..close();
+  }
+
+  /// `/sync/push`, `/sync/pull`, `/sync/image/<name>` – authenticated with the
+  /// pairing code, like the WebSocket.
+  Future<void> _onSyncHttp(HttpRequest req) async {
+    final s = sync;
+    try {
+      if (req.headers.value('x-mirza-code') != _code || _code.isEmpty || s == null) {
+        _json(req, {'error': 'denied'}, status: HttpStatus.forbidden);
+        return;
+      }
+      final path = req.uri.path;
+      final peerName = req.headers.value('x-mirza-name') ?? '';
+      if (path == '/sync/push' && req.method == 'POST') {
+        final body = jsonDecode(utf8.decode(await _readBody(req)));
+        final r = s.merge((body as Map).cast<String, Object?>());
+        _hostReceived = r;
+        _hostSyncPeer = peerName;
+        _json(req, r.toJson());
+        return;
+      }
+      if (path == '/sync/pull' && req.method == 'GET') {
+        _json(req, s.exportBundle());
+        return;
+      }
+      if (path == '/sync/done' && req.method == 'POST') {
+        final body = (jsonDecode(utf8.decode(await _readBody(req))) as Map).cast<String, Object?>();
+        final sent = SyncResult.fromJson(((body['received'] as Map?) ?? const {}).cast<String, Object?>());
+        _lastSyncAt = DateTime.now();
+        _events.add(LinkSyncEvent(received: _hostReceived ?? const SyncResult(), sent: sent, peerName: _hostSyncPeer ?? peerName));
+        _hostReceived = null;
+        notifyListeners();
+        _json(req, {'ok': true});
+        return;
+      }
+      if (path.startsWith('/sync/image/')) {
+        final name = Uri.decodeComponent(path.substring('/sync/image/'.length));
+        if (!SyncService.isSafeImageName(name)) {
+          _json(req, {'error': 'name'}, status: HttpStatus.badRequest);
+          return;
+        }
+        if (req.method == 'GET') {
+          final bytes = s.readImage(name);
+          if (bytes == null) {
+            _json(req, {'error': 'missing'}, status: HttpStatus.notFound);
+            return;
+          }
+          req.response
+            ..headers.contentType = ContentType('image', 'jpeg')
+            ..add(bytes)
+            ..close();
+          return;
+        }
+        if (req.method == 'PUT' || req.method == 'POST') {
+          await s.writeImage(name, await _readBody(req));
+          _json(req, {'ok': true});
+          return;
+        }
+      }
+      _json(req, {'error': 'not found'}, status: HttpStatus.notFound);
+    } catch (e, st) {
+      LoggingService.instance.error('sync-host', e, st);
+      try {
+        _json(req, {'error': '$e'}, status: HttpStatus.internalServerError);
+      } catch (_) {}
+    }
+  }
+
+  SyncResult? _hostReceived;
+  String? _hostSyncPeer;
+
+  /// Computer side: open the barcode scanner on every connected phone.
+  /// Returns how many phones were asked.
+  int openScannerOnPhones() {
+    final n = _clients.length;
+    for (final ws in _clients.keys) {
+      ws.add(jsonEncode({'type': 'open_scanner'}));
+    }
+    return n;
+  }
+
+  /// Computer side: ask connected phones to synchronise products now.
+  int requestSyncFromPhones() {
+    final n = _clients.length;
+    for (final ws in _clients.keys) {
+      ws.add(jsonEncode({'type': 'sync_request'}));
+    }
+    return n;
   }
 
   void disconnectPeer(LinkPeer peer) {
@@ -357,6 +501,10 @@ class LinkService extends ChangeNotifier {
             final prod = m['product'];
             _events.add(LinkResultEvent(
                 (m['code'] as String?) ?? '', prod is Map ? prod.cast<String, Object?>() : null));
+          case 'open_scanner':
+            _events.add(const LinkOpenScannerEvent());
+          case 'sync_request':
+            unawaited(syncNow());
         }
       }, onDone: () {
         if (!welcome.isCompleted) welcome.complete(false);
@@ -379,6 +527,7 @@ class LinkService extends ChangeNotifier {
       _status = LinkStatus.connected;
       notifyListeners();
       _flushPending();
+      if (autoSync) unawaited(syncNow());
       return true;
     } catch (e) {
       _socket = null;
@@ -437,6 +586,79 @@ class LinkService extends ChangeNotifier {
       return;
     }
     ws.add(jsonEncode({'type': 'scan', 'code': code, 'seq': ++_seq}));
+  }
+
+  // ---------------------------------------------------- sync (phone side) --
+  HttpClient _httpClient() => HttpClient()
+    ..connectionTimeout = const Duration(seconds: 8)
+    ..idleTimeout = const Duration(seconds: 5);
+
+  Future<List<int>> _request(HttpClient c, String method, String path, {List<int>? body, String? contentType}) async {
+    final t = _target!;
+    final req = await c.openUrl(method, Uri(scheme: 'http', host: t.host, port: t.port, path: path));
+    req.headers.set('x-mirza-code', t.code);
+    req.headers.set('x-mirza-name', deviceName);
+    if (body != null) {
+      req.headers.contentType = ContentType.parse(contentType ?? 'application/json; charset=utf-8');
+      req.contentLength = body.length;
+      req.add(body);
+    }
+    final res = await req.close().timeout(const Duration(seconds: 120));
+    final b = BytesBuilder(copy: false);
+    await for (final chunk in res) {
+      b.add(chunk);
+    }
+    if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode} $path');
+    return b.takeBytes();
+  }
+
+  Map<String, Object?> _decode(List<int> bytes) => (jsonDecode(utf8.decode(bytes)) as Map).cast<String, Object?>();
+
+  /// Phone side: two-way product sync with the computer.
+  /// 1. send this phone's products → computer merges them;
+  /// 2. upload images the computer is missing;
+  /// 3. download the computer's products → merge here; download missing images.
+  Future<SyncSummary?> syncNow() async {
+    final s = sync;
+    if (s == null || _role != LinkRole.client || _status != LinkStatus.connected || _target == null || _syncing) return null;
+    _syncing = true;
+    notifyListeners();
+    final c = _httpClient();
+    try {
+      final pushed = SyncResult.fromJson(_decode(await _request(c, 'POST', '/sync/push',
+          body: utf8.encode(jsonEncode(s.exportBundle())))));
+      for (final name in pushed.neededImages) {
+        final bytes = s.readImage(name);
+        if (bytes == null) continue;
+        try {
+          await _request(c, 'PUT', '/sync/image/${Uri.encodeComponent(name)}', body: bytes, contentType: 'image/jpeg');
+        } catch (e) {
+          LoggingService.instance.warn('sync', 'image upload $name: $e');
+        }
+      }
+      final received = s.merge(_decode(await _request(c, 'GET', '/sync/pull')));
+      for (final name in received.neededImages) {
+        try {
+          await s.writeImage(name, await _request(c, 'GET', '/sync/image/${Uri.encodeComponent(name)}'));
+        } catch (e) {
+          LoggingService.instance.warn('sync', 'image download $name: $e');
+        }
+      }
+      try {
+        await _request(c, 'POST', '/sync/done', body: utf8.encode(jsonEncode({'received': received.toJson()})));
+      } catch (_) {}
+      _lastSyncAt = DateTime.now();
+      _events.add(LinkSyncEvent(received: received, sent: pushed, peerName: _hostName ?? ''));
+      return SyncSummary(pushed, received);
+    } catch (e, st) {
+      LoggingService.instance.error('sync', e, st);
+      _events.add(LinkSyncFailedEvent('$e'));
+      return null;
+    } finally {
+      c.close(force: true);
+      _syncing = false;
+      notifyListeners();
+    }
   }
 
   void _flushPending() {

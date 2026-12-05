@@ -11,6 +11,7 @@ import '../themes/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/search_widgets.dart';
 import 'about_screen.dart';
+import 'app_shell.dart' show remoteViewerOpenProvider;
 import 'backup_screen.dart';
 import 'cashier_screen.dart';
 import 'categories_screen.dart';
@@ -18,6 +19,7 @@ import 'connection_screen.dart';
 import 'product_actions.dart';
 import 'product_form_screen.dart';
 import 'recycle_bin_screen.dart';
+import 'remote_display_screen.dart';
 import 'scanner_screen.dart';
 import 'settings_screen.dart';
 
@@ -25,7 +27,28 @@ import 'settings_screen.dart';
 enum AppSection { products, pos, purchase, reports }
 
 /// Opens the scanner in the home "second mode" (spec §2.9).
+///
+/// When this computer has phones connected, the scanner opens **on the phone**
+/// instead and the computer shows what the phone scans.
 Future<void> openScanner(BuildContext context, {ScanMode mode = ScanMode.lookup}) async {
+  if (mode == ScanMode.lookup) {
+    final container = ProviderScope.containerOf(context, listen: false);
+    final link = container.read(linkProvider);
+    if (link.role == LinkRole.host && link.peers.isNotEmpty) {
+      final n = link.openScannerOnPhones();
+      showToast(
+        context,
+        n > 1
+            ? context.tr('بارکدخوان روی ${Fmt.number(n)} گوشی باز شد', 'Scanner opened on $n phones')
+            : context.tr('بارکدخوان روی گوشی باز شد', 'Scanner opened on the phone'),
+        kind: ToastKind.info,
+      );
+      if (container.read(remoteViewerOpenProvider) == 0) {
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RemoteDisplayScreen()));
+      }
+      return;
+    }
+  }
   await Navigator.of(context).push(MaterialPageRoute(builder: (_) => ScannerScreen(mode: mode)));
 }
 
